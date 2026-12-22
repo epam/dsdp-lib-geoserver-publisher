@@ -6,7 +6,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.1.3</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 
@@ -17,9 +17,10 @@
 	<name>geoserver-publisher</name>
 
 	<properties>
-		<java.version>21</java.version>
+		<java.version>25</java.version>
+		<argLine/>
 		<schemacrawler.version>17.1.7</schemacrawler.version>
-    <spring-cloud.version>2025.1.4</spring-cloud.version>
+    <spring-cloud.version>2025.1.5</spring-cloud.version>
 		<sonar.coverage.exclusions>
 			**/cli/**/*,
 			**/config/**/*,
@@ -27,7 +28,8 @@
 		</sonar.coverage.exclusions>
 
 		<!-- Explicit dependency versions: unmanaged libraries or newer security fixes. -->
-		<bouncycastle-bom.version>1.86.1</bouncycastle-bom.version>
+		<bouncycastle-bom.version>1.87</bouncycastle-bom.version>
+		<tomcat.version>11.0.30</tomcat.version>
 	</properties>
 
 	<dependencyManagement>
@@ -118,4 +120,45 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- Loads Mockito as a startup agent in every module that has tests, so it never self-attaches. -->
+		<profile>
+			<id>mockito-agent</id>
+			<activation>
+				<file>
+					<exists>${basedir}/src/test</exists>
+				</file>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-dependency-plugin</artifactId>
+						<executions>
+							<execution>
+								<id>resolve-test-agent</id>
+								<phase>initialize</phase>
+								<goals>
+									<goal>properties</goal>
+								</goals>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+				<pluginManagement>
+					<plugins>
+						<plugin>
+							<groupId>org.apache.maven.plugins</groupId>
+							<artifactId>maven-surefire-plugin</artifactId>
+							<configuration>
+								<argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>
+							</configuration>
+						</plugin>
+					</plugins>
+				</pluginManagement>
+			</build>
+		</profile>
+	</profiles>
+
 </project>
